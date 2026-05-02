@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>ATLAS</title>
+
+<style>
+body {
+  margin: 0;
+  font-family: Arial;
+  background: #eef2f5;
+}
+
+.header {
+  background: #ff2d2d;
+  color: white;
+  padding: 15px;
+  text-align: center;
+  font-weight: bold;
+}
+
+.card {
+  background: white;
+  margin: 10px;
+  padding: 15px;
+  border-radius: 10px;
+}
+
+.ats {
+  font-size: 20px;
+  color: red;
+  font-weight: bold;
+}
+
+button {
+  width: 100%;
+  padding: 10px;
+  margin-top: 5px;
+}
+
+input, select {
+  width: 100%;
+  padding: 10px;
+  margin-top: 5px;
+}
+
+.notif {
+  background: #4caf50;
+  color: white;
+  padding: 10px;
+  margin: 10px;
+  border-radius: 8px;
+}
+</style>
+
+</head>
+
+<body>
+
+<div id="app"></div>
+
+<script>
+var mode = "login";
+var step = 1;
+
+// LOGIN
+function render() {
+  var html = "<div style='text-align:center;margin-top:100px;'>";
+
+  if (mode == "login") {
+    html += "<h1>ATLAS</h1>";
+    html += "<input id='user'><br><br>";
+    html += "<input id='pass' type='password'><br><br>";
+    html += "<button onclick='login()'>Masuk</button><br><br>";
+    html += "<button onclick='toRegister()'>Daftar</button>";
+  }
+
+  if (mode == "register") {
+    if (step == 1) {
+      html += "<input id='user'><br><br>";
+      html += "<input id='pass' type='password'><br><br>";
+      html += "<button onclick='nextStep()'>Lanjut</button>";
+    }
+
+    if (step == 2) {
+      html += "<input id='email'><br><br>";
+      html += "<button onclick='register()'>Buat akun</button>";
+    }
+  }
+
+  html += "</div>";
+  document.getElementById("app").innerHTML = html;
+}
+
+function toRegister() {
+  mode = "register";
+  step = 1;
+  render();
+}
+
+function nextStep() {
+  var u = document.getElementById("user").value;
+  var p = document.getElementById("pass").value;
+
+  if (u == "" || p == "") {
+    alert("Isi dulu!");
+    return;
+  }
+
+  localStorage.setItem("temp_user", u);
+  localStorage.setItem("temp_pass", p);
+
+  step = 2;
+  render();
+}
+
+function register() {
+  var email = document.getElementById("email").value;
+
+  var users = JSON.parse(localStorage.getItem("users") || "{}");
+
+  var u = localStorage.getItem("temp_user");
+  var p = localStorage.getItem("temp_pass");
+
+  users[u] = {pass:p, email:email, ats:1000};
+
+  localStorage.setItem("users", JSON.stringify(users));
+
+  alert("Akun dibuat!");
+  mode = "login";
+  render();
+}
+
+// LOGIN
+function login() {
+  var u = document.getElementById("user").value;
+  var p = document.getElementById("pass").value;
+
+  var users = JSON.parse(localStorage.getItem("users") || "{}");
+
+  if (users[u] && users[u].pass == p) {
+    localStorage.setItem("login", u);
+    masukApp("");
+  } else {
+    alert("Login gagal");
+  }
+}
+
+// APP
+function masukApp(notifText) {
+  var u = localStorage.getItem("login");
+  var users = JSON.parse(localStorage.getItem("users"));
+
+  var html = "<div class='header'>ATLAS</div>";
+
+  if (notifText != "") {
+    html += "<div class='notif'>" + notifText + "</div>";
+  }
+
+  html += "<div class='card'>";
+  html += "<div class='ats'>ATS: " + users[u].ats + "</div>";
+  html += "<p>User: " + u + "</p>";
+  html += "</div>";
+
+  html += "<div class='card'>";
+  html += "<button onclick='topup(\"ats\")'>TopUp ATS</button>";
+  html += "<button onclick='topup(\"roblox\")'>TopUp Roblox</button>";
+  html += "<button onclick='topup(\"ff\")'>TopUp Free Fire</button>";
+  html += "</div>";
+
+  html += "<div id='content' class='card'>Pilih menu</div>";
+
+  html += "<div style='margin:10px;'><button onclick='logout()'>Logout</button></div>";
+
+  document.getElementById("app").innerHTML = html;
+}
+
+// TOPUP FORM
+function topup(type) {
+  document.getElementById("content").innerHTML =
+    "<h3>Verifikasi & Pembayaran</h3>" +
+    "<input id='v_user' placeholder='Username'><br>" +
+    "<input id='v_pass' type='password' placeholder='Password'><br>" +
+    "<input id='nominal' type='number' placeholder='Nominal ATS'><br>" +
+
+    "<select id='metode'>" +
+    "<option>BCA</option>" +
+    "<option>BSI</option>" +
+    "<option>Paylater</option>" +
+    "<option>SeaBank</option>" +
+    "</select>" +
+
+    "<button onclick='bayar(\"" + type + "\")'>Bayar</button>";
+}
+
+// BAYAR
+function bayar(type) {
+  var u = localStorage.getItem("login");
+  var users = JSON.parse(localStorage.getItem("users"));
+
+  var vu = document.getElementById("v_user").value;
+  var vp = document.getElementById("v_pass").value;
+  var nominal = parseInt(document.getElementById("nominal").value);
+  var metode = document.getElementById("metode").value;
+
+  if (vu != u || vp != users[u].pass) {
+    alert("Verifikasi gagal!");
+    return;
+  }
+
+  if (!nominal || nominal <= 0) {
+    alert("Nominal salah!");
+    return;
+  }
+
+  // fake transaksi
+  users[u].ats += nominal;
+  localStorage.setItem("users", JSON.stringify(users));
+
+  masukApp("✅ Top up " + type + " sebesar " + nominal + " ATS via " + metode + " berhasil!");
+}
+
+// LOGOUT
+function logout() {
+  localStorage.removeItem("login");
+  location.reload();
+}
+
+// AUTO LOGIN
+if (localStorage.getItem("login")) {
+  masukApp("");
+} else {
+  render();
+}
+</script>
+
+</body>
+</html>     
